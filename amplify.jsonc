@@ -1,0 +1,12 @@
+{
+  "name": "farnesio-3d",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "true",
+    "build": "mkdir -p dist && cp index.html data.json *.png *.jpg *.pdf dist/",
+    "output_directory": "dist"
+  }
+}
