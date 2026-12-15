@@ -3140,6 +3140,33 @@
           needsRender = true;
         };
       })();
+      /* ================= Cubierta: placas solares (planta de cubierta A07) ================= */
+      (function roofPanels() {
+        const P = D.cubierta_placas || []; if (!P.length) return;
+        const mat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: .35, metalness: .4 });
+        const z = base(8) + .4;
+        for (let i = 0; i < P.length; i += 4) {
+          const [x, y, lx, ly] = P.slice(i, i + 4);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, .06), mat);
+          m.position.set(x - CX, y - CY, z); m.castShadow = true; world.add(m); levelMeshes[8].push(m);
+        }
+      })();
+      /* ================= Cubierta: unidades de aerotermia (planta A07, 6 unidades de 4 ventiladores) ================= */
+      (function roofAerothermal() {
+        // centros aproximados (m) leídos de la planta A07: x a lo largo de la fachada, y perpendicular; ±1-2 m de precisión
+        const UNITS = [[77.2, 24.0], [80.35, 24.0], [83.3, 23.1], [83.3, 25.8], [80.35, 26.6], [77.2, 26.6]];
+        const body = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: .6, metalness: .2 });
+        const fan = new THREE.MeshStandardMaterial({ color: 0x4a5561, roughness: .5, metalness: .3 });
+        const z = base(8) + .4;
+        UNITS.forEach(([x, y]) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, .9), body);
+          b.position.set(x - CX, y - CY, z + .45); b.castShadow = true; world.add(b); levelMeshes[8].push(b);
+          [[-.5, -.35], [.5, -.35], [-.5, .35], [.5, .35]].forEach(([dx, dy]) => {
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .08, 20), fan);
+            c.rotation.x = Math.PI / 2; c.position.set(x - CX + dx, y - CY + dy, z + .95); c.castShadow = true; world.add(c); levelMeshes[8].push(c);
+          });
+        });
+      })();
       /* ================= Sótanos: planos en PDF ================= */
       const SOT = { open: false, cur: 0 };
       const SOT_PDFS = [['Planta SOTANO 1.pdf', 'Sótano −1'], ['Planta SOTANO 2.pdf', 'Sótano −2']];
