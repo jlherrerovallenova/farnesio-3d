@@ -3127,25 +3127,27 @@
           needsRender = true;
         };
       })();
-      /* ================= Cubierta: placas solares (planta de cubierta A07) ================= */
-      (function roofPanels() {
-        const P = D.cubierta_placas || []; if (!P.length) return;
-        const mat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: .35, metalness: .4 });
-        const z = base(8) + .68;   // sobre la losa de cubierta plana (.28 + .35 m)
-        for (let i = 0; i < P.length; i += 4) {
-          const [x, y, lx, ly] = P.slice(i, i + 4);
-          const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, .06), mat);
-          m.position.set(x - CX, y - CY, z); m.castShadow = true; world.add(m); levelMeshes[8].push(m);
+      /* ================= Cubierta: terrazas, placas solares y aerotermia (planta de cubierta A07) ================= */
+      (function roofDetail() {
+        const zAT = base(8), zTerr = base(7);                       // cubierta del ático y terrazas de la planta 6
+        const deck = mat.deckTile || new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: .9 });
+        (D.cubierta_terrazas || []).forEach(poly => {
+          const holes = poly.slice(1).map(r => shapeFrom(r));
+          const shape = shapeFrom(poly[0], holes);
+          const m = extrude([shape], .3, deck, zTerr); levelMeshes[7].push(m); occluders.push(m);
+        });
+        const panelMat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: .35, metalness: .4 });
+        const P = D.cubierta_placas || [];
+        for (let i = 0; i < P.length; i += 5) {
+          const [x, y, lx, ly, lvl] = P.slice(i, i + 5);
+          const z = (lvl ? zTerr + .3 : zAT + .35) + .05;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, .06), panelMat);
+          m.position.set(x - CX, y - CY, z); m.castShadow = true; world.add(m); levelMeshes[lvl ? 7 : 8].push(m);
         }
-      })();
-      /* ================= Cubierta: unidades de aerotermia (planta A07, 6 unidades de 4 ventiladores) ================= */
-      (function roofAerothermal() {
-        // centros aproximados (m) leídos de la planta A07: x a lo largo de la fachada, y perpendicular; ±1-2 m de precisión
-        const UNITS = [[77.2 - 4, 24.0 - 5.5], [80.35 - 4, 24.0 - 5.5], [83.3 - 4, 23.1 - 5.5], [83.3 - 4, 25.8 - 5.5], [80.35 - 4, 26.6 - 5.5], [77.2 - 4, 26.6 - 5.5]];
         const body = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: .6, metalness: .2 });
         const fan = new THREE.MeshStandardMaterial({ color: 0x4a5561, roughness: .5, metalness: .3 });
-        const z = base(8) + .68;   // sobre la losa de cubierta plana (.28 + .35 m)
-        UNITS.forEach(([x, y]) => {
+        (D.cubierta_aerotermia || []).forEach(([x, y]) => {
+          const z = zAT + .35;   // aproximado: unidades sobre la cubierta más próxima del plano
           const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, .9), body);
           b.position.set(x - CX, y - CY, z + .45); b.castShadow = true; world.add(b); levelMeshes[8].push(b);
           [[-.5, -.35], [.5, -.35], [-.5, .35], [.5, .35]].forEach(([dx, dy]) => {
