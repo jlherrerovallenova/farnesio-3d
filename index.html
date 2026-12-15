@@ -2838,21 +2838,8 @@
       (function () {
         const z = base(8), env = D.floors.AT.env, R = D.roof;
         const eave = extrude(env.map(p => shapeFrom(p)), .28, mat.band, z); levelMeshes[8].push(eave); occluders.push(eave);
-        // Each triangle takes the slope direction from its own geometry, snapped to the building's four axes,
-        // so shingle courses run straight along every eave and climb each roof plane cleanly.
-        const V = R.v, F = R.f, pos = [], uv = [], SIN = Math.sin(27 * Math.PI / 180);
-        for (let f = 0; f < F.length; f += 3) {
-          const p = [F[f], F[f + 1], F[f + 2]].map(i => [V[i * 3], V[i * 3 + 1], V[i * 3 + 2]]);
-          let cr = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]); if (cr < 0) { p.reverse(); cr = -cr; }
-          // gradient of height over the triangle = up-slope direction
-          const [x0, y0, z0] = p[0], [x1, y1, z1] = p[1], [x2, y2, z2] = p[2];
-          const gx = ((z1 - z0) * (y2 - y0) - (z2 - z0) * (y1 - y0)) / (cr || 1), gy = ((z2 - z0) * (x1 - x0) - (z1 - z0) * (x2 - x0)) / (cr || 1);
-          let ux, uy; if (Math.abs(gx) >= Math.abs(gy)) { ux = Math.sign(gx) || 1; uy = 0; } else { ux = 0; uy = Math.sign(gy) || 1; }
-          const tx = -uy, ty = ux; // along the eave
-          p.forEach(([x, y, zz]) => { pos.push(x - CX, y - CY, zz); uv.push(x * tx + y * ty, -zz / SIN); });
-        }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-        const roof = new THREE.Mesh(g, mat.shingle); roof.position.z = z + .28; roof.castShadow = roof.receiveShadow = true; world.add(roof); levelMeshes[8].push(roof);
+        // Cubierta plana (planta de cubierta A07): losa sobre el ático con antepecho, en lugar de la cubierta a dos aguas
+        const flat = extrude(env.map(p => shapeFrom(p)), .35, mat.shingle, z + .28); flat.castShadow = flat.receiveShadow = true; levelMeshes[8].push(flat); occluders.push(flat);
         // low-poly stand-in for the sun analysis (the display roof has ~40k triangles, far too many to ray-cast)
         { const occ = new THREE.Mesh(new THREE.ExtrudeGeometry(env.map(p => shapeFrom(p)), { depth: R.h * .55, bevelEnabled: false }), mat.roof); occ.position.z = z + .28; world.add(occ); occ.updateMatrixWorld(true); world.remove(occ); occ.matrixWorld.premultiply(world.matrixWorld); occluders.push(occ); }
         Object.entries(D.floors.AT.units).forEach(([nm, U]) => { if (!/COMUN/.test(nm)) return; const c = extrude(U.viv.map(p => shapeFrom(p)), R.h * .8 + .4, mat.band, z); levelMeshes[8].push(c); occluders.push(c); });
@@ -3144,7 +3131,7 @@
       (function roofPanels() {
         const P = D.cubierta_placas || []; if (!P.length) return;
         const mat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: .35, metalness: .4 });
-        const z = base(8) + .4;
+        const z = base(8) + .68;   // sobre la losa de cubierta plana (.28 + .35 m)
         for (let i = 0; i < P.length; i += 4) {
           const [x, y, lx, ly] = P.slice(i, i + 4);
           const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, .06), mat);
@@ -3154,10 +3141,10 @@
       /* ================= Cubierta: unidades de aerotermia (planta A07, 6 unidades de 4 ventiladores) ================= */
       (function roofAerothermal() {
         // centros aproximados (m) leídos de la planta A07: x a lo largo de la fachada, y perpendicular; ±1-2 m de precisión
-        const UNITS = [[77.2, 24.0], [80.35, 24.0], [83.3, 23.1], [83.3, 25.8], [80.35, 26.6], [77.2, 26.6]];
+        const UNITS = [[77.2 - 4, 24.0 - 5.5], [80.35 - 4, 24.0 - 5.5], [83.3 - 4, 23.1 - 5.5], [83.3 - 4, 25.8 - 5.5], [80.35 - 4, 26.6 - 5.5], [77.2 - 4, 26.6 - 5.5]];
         const body = new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: .6, metalness: .2 });
         const fan = new THREE.MeshStandardMaterial({ color: 0x4a5561, roughness: .5, metalness: .3 });
-        const z = base(8) + .4;
+        const z = base(8) + .68;   // sobre la losa de cubierta plana (.28 + .35 m)
         UNITS.forEach(([x, y]) => {
           const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, .9), body);
           b.position.set(x - CX, y - CY, z + .45); b.castShadow = true; world.add(b); levelMeshes[8].push(b);
